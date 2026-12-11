@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace OscpointHelper
+namespace OscpointDroid
 {
     /// <summary>
     /// Always-on-top VT remaining-time box. Drag to move (unless locked); right-click for size/lock.

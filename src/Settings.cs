@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Text.Json;
 
-namespace OscpointHelper
+namespace OscpointDroid
 {
     public class OverlaySettings
     {
@@ -33,8 +33,13 @@ namespace OscpointHelper
         public string ReplyHost { get; set; } = "";
         public int ScrollStepsPerClick { get; set; } = 1;
         public OverlaySettings Overlay { get; set; } = new OverlaySettings();
+        /// <summary>Announce this PowerPoint machine on the network (DNS-SD / Bonjour), so the Companion module can list it.</summary>
+        public bool Announce { get; set; } = true;
 
         public static string Folder =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OSCPointDroid");
+        /// <summary>Where OSCPoint Helper (the old name, up to 0.1.x) kept its settings and log</summary>
+        static string OldFolder =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "OSCPointHelper");
         public static string FilePath => Path.Combine(Folder, "settings.json");
 
@@ -44,6 +49,14 @@ namespace OscpointHelper
         {
             try
             {
+                // First run after the rename: bring over OSCPoint Helper's settings
+                var oldFile = Path.Combine(OldFolder, "settings.json");
+                if (!File.Exists(FilePath) && File.Exists(oldFile))
+                {
+                    Directory.CreateDirectory(Folder);
+                    File.Copy(oldFile, FilePath);
+                    Log.Write("Settings brought over from OSCPoint Helper (" + oldFile + ")");
+                }
                 Directory.CreateDirectory(Folder);
                 if (File.Exists(FilePath))
                     return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
@@ -68,7 +81,7 @@ namespace OscpointHelper
     public static class Log
     {
         static readonly object Lock = new object();
-        public static string FilePath => Path.Combine(Settings.Folder, "helper.log");
+        public static string FilePath => Path.Combine(Settings.Folder, "droid.log");
 
         public static void Write(string msg)
         {

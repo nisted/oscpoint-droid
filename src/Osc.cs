@@ -5,7 +5,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
-namespace OscpointHelper
+namespace OscpointDroid
 {
     /// <summary>Minimal OSC 1.0 message encode/decode (i, f, s, b; bundles unpacked).</summary>
     public class OscMessage

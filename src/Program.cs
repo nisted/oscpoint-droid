@@ -8,17 +8,17 @@ using System.Text.Json;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace OscpointHelper
+namespace OscpointDroid
 {
     static class Program
     {
         [STAThread]
         static void Main()
         {
-            using var mutex = new Mutex(true, "OSCPointHelper.SingleInstance", out bool first);
+            using var mutex = new Mutex(true, "OSCPointDroid.SingleInstance", out bool first);
             if (!first)
             {
-                MessageBox.Show("OSCPoint Helper is already running (see the system tray).", "OSCPoint Helper");
+                MessageBox.Show("OSCPoint Droid is already running (see the system tray).", "OSCPoint Droid");
                 return;
             }
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
@@ -34,7 +34,7 @@ namespace OscpointHelper
     /// </summary>
     class HelperContext : ApplicationContext
     {
-        public const string Version = "0.1.1";
+        public const string Version = "0.2.0";
 
         readonly Settings _settings = Settings.Load();
         readonly PowerPoint _ppt = new PowerPoint();
@@ -45,6 +45,7 @@ namespace OscpointHelper
         readonly System.Windows.Forms.Timer _mediaTimer = new System.Windows.Forms.Timer { Interval = 200 };
         readonly System.Windows.Forms.Timer _statusTimer = new System.Windows.Forms.Timer { Interval = 2000 };
         OscServer _osc;
+        Announce _announce;
         IPEndPoint _replyTo;
         string _lastShowsJson = "";
         bool _overlayForcedHidden;
@@ -58,7 +59,7 @@ namespace OscpointHelper
             _tray = new NotifyIcon
             {
                 Icon = SystemIcons.Application,
-                Text = "OSCPoint Helper",
+                Text = "OSCPoint Droid",
                 Visible = true,
                 ContextMenuStrip = BuildMenu(),
             };
@@ -67,13 +68,14 @@ namespace OscpointHelper
             {
                 _osc = new OscServer(_settings.ListenPort);
                 _osc.MessageReceived += (m, ep) => _ui.BeginInvoke(new Action(() => Handle(m, ep)));
-                Log.Write($"OSCPoint Helper {Version} listening on UDP {_settings.ListenPort}");
+                Log.Write($"OSCPoint Droid {Version} listening on UDP {_settings.ListenPort}");
+                if (_settings.Announce) _announce = new Announce(_settings.ListenPort);
             }
             catch (Exception ex)
             {
                 Log.Write($"Could not open UDP port {_settings.ListenPort}: {ex.Message}");
                 MessageBox.Show($"Could not listen on UDP port {_settings.ListenPort}.\n{ex.Message}\n\nChange ListenPort in {Settings.FilePath}",
-                    "OSCPoint Helper", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "OSCPoint Droid", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
             _mediaTimer.Tick += (s, e) => MediaTick();
@@ -85,7 +87,7 @@ namespace OscpointHelper
         ContextMenuStrip BuildMenu()
         {
             var m = new ContextMenuStrip();
-            var header = new ToolStripMenuItem($"OSCPoint Helper {Version}  ·  UDP {_settings.ListenPort}") { Enabled = false };
+            var header = new ToolStripMenuItem($"OSCPoint Droid {Version}  ·  UDP {_settings.ListenPort}") { Enabled = false };
             m.Items.Add(header);
             m.Items.Add(new ToolStripSeparator());
 
@@ -111,6 +113,7 @@ namespace OscpointHelper
         protected override void ExitThreadCore()
         {
             _tray.Visible = false;
+            _announce?.Dispose();
             _osc?.Dispose();
             _overlay.Close();
             base.ExitThreadCore();
@@ -226,7 +229,7 @@ namespace OscpointHelper
         void StatusTick()
         {
             bool running = _ppt.IsRunning;
-            _tray.Text = running ? "OSCPoint Helper – PowerPoint connected" : "OSCPoint Helper – PowerPoint not running";
+            _tray.Text = running ? "OSCPoint Droid – PowerPoint connected" : "OSCPoint Droid – PowerPoint not running";
             if (_replyTo == null) return;
             SendStatus();
             SendCustomShows();

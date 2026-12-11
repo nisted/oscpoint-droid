@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Automation;
 
-namespace OscpointHelper
+namespace OscpointDroid
 {
     /// <summary>
     /// Drives PowerPoint's Presenter View through Windows UI Automation (the object model has no

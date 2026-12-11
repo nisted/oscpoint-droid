@@ -1,8 +1,10 @@
-# OSCPoint Helper
+# OSCPoint Droid
 
-A small Windows tray app that runs alongside [OSCPoint](https://oscpoint.com) on the PowerPoint machine and adds things OSCPoint doesn't do. It talks to PowerPoint directly (COM + UI Automation) and is controlled over OSC from the custom Companion module (`nisted/companion-module-zinc-oscpoint`, branch `nige-sync-status`).
+(Called OSCPoint Helper up to 0.1.1.)
 
-**Status: 0.1 – untested on real PowerPoint.** Everything here needs checking on a Windows show machine.
+A small Windows tray app that runs alongside [OSCPoint](https://oscpoint.com) on the PowerPoint machine and adds things OSCPoint doesn't do. It talks to PowerPoint directly (COM + UI Automation) and is controlled over OSC from the custom Companion module (`nisted/companion-module-zinc-oscpoint`, branch `rebel-point`).
+
+**Status: 0.2 – untested on real PowerPoint.** Everything here needs checking on a Windows show machine.
 
 ## Features
 | Feature | How |
@@ -14,15 +16,15 @@ A small Windows tray app that runs alongside [OSCPoint](https://oscpoint.com) on
 | **VT remaining-time overlay** | Always-on-top box, any size/position, turns red in the last N seconds |
 
 ## Install
-Download `OSCPointHelper.exe` from the latest Actions run (or a Release), put it anywhere and run it. No install, no .NET needed. Add a shortcut to `shell:startup` to start it with Windows.
+Download `OSCPointDroid.exe` from the latest Actions run (or a Release), put it anywhere and run it. No install, no .NET needed. Add a shortcut to `shell:startup` to start it with Windows.
 
-Settings and log: `%AppData%\OSCPointHelper\` (tray menu → Open settings / Open log).
+Settings and log: `%AppData%\OSCPointDroid\` (tray menu → Open settings / Open log). OSCPoint Helper's settings are brought over on first run.
 
 ## Ports
 - Listens on UDP **35553** (`ListenPort`).
 - Sends feedback to the IP that last sent it a command, on port **35550** (`ReplyPort`) – the module's normal OSCPoint feedback port, so no extra setup in Companion.
 
-## OSC commands (all prefixed `/oscpoint/helper/`)
+## OSC commands (all prefixed `/oscpoint/helper/`; the address kept its old name so existing Companion buttons keep working)
 | Address | Args |
 |---|---|
 | `ping` | → replies `pong` (version) and `status` |
@@ -42,3 +44,10 @@ Feedback sent: `/oscpoint/helper/status` (`no-powerpoint` / `powerpoint` / `slid
 
 ## If notes scroll / font size don't work
 These depend on Presenter View's internals, which Microsoft doesn't document. Tray menu → **Dump Presenter View controls** with Presenter View open, and send the text file – it shows exactly what PowerPoint exposes so the matching can be fixed.
+
+## Found on the network
+
+The Droid announces its PowerPoint machine on the local network (DNS-SD / Bonjour, service `_oscpoint-droid._udp`, on its UDP port),
+so the OSCPoint Rebel Companion module can list it under "PowerPoint machine (found on the network)". It uses Windows' own
+DNS-SD service (Windows 10 1809 or later, Windows 11): nothing to install. Turn it off with `"Announce": false` in the settings file.
+Untested on a real network yet.

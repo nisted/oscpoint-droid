@@ -25,17 +25,48 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Publish self-contained exe
-        run: dotnet publish src/OscpointHelper.csproj -c Release -o out
+        run: dotnet publish src/OscpointDroid.csproj -c Release -o out
 
       - name: Upload exe
         uses: actions/upload-artifact@v4
         with:
-          name: OSCPointHelper
-          path: out/OSCPointHelper.exe
+          name: OSCPointDroid
+          path: out/OSCPointDroid.exe
+
+      # A push to main whose <Version> in the .csproj has no release yet publishes it:
+      # tag v<version>, pre-release while 0.x, notes from .github/RELEASE_NOTES.md.
+      # (Claude sessions can push branches but not tags, so this is how a build gets published.)
+      - name: Work out the release
+        id: release
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/OscpointDroid.csproj)
+          tag="v${version}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          if gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+          case "${version}" in 0.*|*-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;; *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;; esac
+
+      - name: Publish a new version
+        if: github.ref == 'refs/heads/main' && steps.release.outputs.new == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: OSCPoint Droid ${{ steps.release.outputs.tag }}
+          body_path: .github/RELEASE_NOTES.md
+          prerelease: ${{ steps.release.outputs.prerelease }}
+          files: out/OSCPointDroid.exe
 
       - name: Release (on version tag)
         if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
-          files: out/OSCPointHelper.exe
+          files: out/OSCPointDroid.exe
